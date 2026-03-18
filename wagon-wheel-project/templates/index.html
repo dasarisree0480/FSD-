@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-4">Cricket Matches</h1>
+        <p class="lead text-muted">Analyze batting patterns with Wagon Wheel</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('create_match') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus"></i> New Match
+        </a>
+    </div>
+</section>
+
+{% if matches %}
+    <div class="row">
+        {% for match in matches %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <article class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">{{ match.team_a }} vs {{ match.team_b }}</h5>
+                    <p class="card-text text-muted">
+                        <strong>Batsman:</strong> {{ match.batsman }}<br>
+                        <strong>Created:</strong> {{ match.created_at.strftime('%d %b %Y') }}
+                    </p>
+                    <div class="d-flex gap-2 justify-content-between">
+                        <span class="badge" 
+                              style="background-color: {% if match.status == 'completed' %}green{% else %}blue{% endif %}">
+                            {{ match.status.upper() }}
+                        </span>
+                        <span class="badge bg-info">{{ match.shots|length }} shots</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-light d-flex gap-2">
+                    <a href="{{ url_for('wagon_wheel', match_id=match.id) }}" class="btn btn-sm btn-primary flex-grow-1">
+                        <i class="fas fa-chart-pie"></i> View
+                    </a>
+                    <form method="POST" action="{{ url_for('delete_match', match_id=match.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this match?')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <section class="alert alert-info" role="alert">
+        <h4><i class="fas fa-info-circle"></i> No Matches Yet</h4>
+        <p>Create your first match to start analyzing batting patterns!</p>
+        <a href="{{ url_for('create_match') }}" class="btn btn-primary">Create Match</a>
+    </section>
+{% endif %}
+{% endblock %}
