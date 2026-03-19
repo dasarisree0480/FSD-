@@ -73,3 +73,48 @@ class Shot(db.Model):
         return 'single'
 
 
+# Create database tables
+with app.app_context():
+    db.create_all()
+
+
+# ============================================================================
+# FLASK ROUTES
+# ============================================================================
+
+@app.route('/')
+def home():
+    """Home Page - Display all matches"""
+    matches = Match.query.all()
+    return render_template('index.html', matches=matches)
+
+
+@app.route('/create', methods=['GET', 'POST'])
+def create_match():
+    """Create Match Page - Form for new match"""
+    if request.method == 'POST':
+        team_a = request.form.get('team_a', '').strip()
+        team_b = request.form.get('team_b', '').strip()
+        batsman = request.form.get('batsman', '').strip()
+
+        # Validation
+        if not team_a or not team_b or not batsman:
+            flash('All fields are required!', 'danger')
+            return redirect(url_for('create_match'))
+
+        if team_a.lower() == team_b.lower():
+            flash('Teams must be different!', 'danger')
+            return redirect(url_for('create_match'))
+
+        if len(team_a) < 2 or len(team_b) < 2 or len(batsman) < 2:
+            flash('Names must be at least 2 characters!', 'danger')
+            return redirect(url_for('create_match'))
+
+        # Create new match
+        new_match = Match(team_a=team_a, team_b=team_b, batsman=batsman)
+        db.session.add(new_match)
+        db.session.commit()
+
+        flash(f'Match created! {batsman} vs {team_b} bowling', 'success')
+        return redirect(url_for('wagon_wheel', match_id=new_match.id))
+
