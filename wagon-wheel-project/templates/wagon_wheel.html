@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Wagon Wheel - {{ match.batsman }}{% endblock %}
+
+{% block content %}
+<section class="row mb-4">
+    <div class="col-12">
+        <header>
+            <h2>🏏 Wagon Wheel - {{ match.batsman }}</h2>
+            <p class="text-muted">{{ match.team_a }} vs {{ match.team_b }}</p>
+        </header>
+    </div>
+</section>
+
+<div class="row">
+    <!-- Wagon Wheel Visualization -->
+    <article class="col-lg-8 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Live Wagon Wheel</h5>
+            </div>
+            <div class="card-body text-center">
+                <canvas id="wagonWheelCanvas" width="500" height="500" style="max-width: 100%; border: 2px solid #ddd; border-radius: 10px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="card shadow mt-3">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Add Shot</h5>
+            </div>
+            <div class="card-body">
+                <form id="shotForm">
+                    <!-- Area Selector -->
+                    <div class="mb-3">
+                        <label class="form-label" for="areaSelect">Shot Area</label>
+                        <select class="form-select text-center fw-bold text-primary border-primary" id="areaSelect" style="font-size: 1.1rem; height: 50px;">
+                            <option value="0">Straight (Bowler)</option>
+                            <option value="45">Extra Cover / Long Off</option>
+                            <option value="90">Cover / Point</option>
+                            <option value="135">Third Man</option>
+                            <option value="180">Fine Leg / Wicket Keeper</option>
+                            <option value="225">Square Leg</option>
+                            <option value="270">Mid Wicket</option>
+                            <option value="315">Mid On / Long On</option>
+                        </select>
+                    </div>
+
+                    <!-- Runs Buttons -->
+                    <div class="mb-3">
+                        <label class="form-label">Runs</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="runs" id="runs0" value="0">
+                            <label class="btn btn-outline-secondary" for="runs0">Dot</label>
+
+                            <input type="radio" class="btn-check" name="runs" id="runs1" value="1" checked>
+                            <label class="btn btn-outline-success" for="runs1">1</label>
+
+                            <input type="radio" class="btn-check" name="runs" id="runs2" value="2">
+                            <label class="btn btn-outline-info" for="runs2">2</label>
+
+                            <input type="radio" class="btn-check" name="runs" id="runs4" value="4">
+                            <label class="btn btn-outline-danger" for="runs4">4</label>
+
+                            <input type="radio" class="btn-check" name="runs" id="runs6" value="6">
+                            <label class="btn btn-outline-warning" for="runs6">6</label>
+                        </div>
+                    </div>
+
+                    <!-- Bowler Name -->
+                    <div class="mb-3">
+                        <label for="bowlerName" class="form-label">Bowler Name (Optional)</label>
+                        <input type="text" class="form-control" id="bowlerName" placeholder="e.g., Pat Cummins">
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary flex-grow-1" id="addShotBtn">
+                            <i class="fas fa-plus"></i> Add Shot
+                        </button>
+                        <button type="button" class="btn btn-danger" id="clearBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <form method="POST" action="{{ url_for('delete_match', match_id=match.id) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Delete match?')">
+                                Delete Match
+                            </button>
+                        </form>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </article>
+
+    <!-- Statistics Panel -->
+    <aside class="col-lg-4">
+        <!-- Stats Cards -->
+        <div class="card shadow mb-3">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="stat-row d-flex justify-content-between py-2 border-bottom">
+                    <span>Total Runs</span>
+                    <strong id="statTotalRuns">{{ stats.total_runs }}</strong>
+                </div>
+                <div class="stat-row d-flex justify-content-between py-2 border-bottom">
+                    <span>Total Shots</span>
+                    <strong id="statTotalShots">{{ stats.total_shots }}</strong>
+                </div>
+                <div class="stat-row d-flex justify-content-between py-2 border-bottom">
+                    <span>Strike Rate</span>
+                    <strong id="statStrikeRate">{{ stats.strike_rate }}%</strong>
+                </div>
+                <div class="stat-row d-flex justify-content-between py-2 border-bottom">
+                    <span>Boundaries</span>
+                    <strong id="statBoundaries">{{ stats.boundaries }}</strong>
+                </div>
+                <div class="stat-row d-flex justify-content-between py-2">
+                    <span>Sixes</span>
+                    <strong id="statSixes">{{ stats.sixes }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Match Info -->
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Match Info</h5>
+            </div>
