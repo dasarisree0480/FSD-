@@ -128,3 +128,123 @@
             <div class="card-header bg-info text-white">
                 <h5 class="mb-0">Match Info</h5>
             </div>
+            <div class="card-body">
+                <p><strong>Batsman:</strong> {{ match.batsman }}</p>
+                <p><strong>Bowling:</strong> {{ match.team_b }}</p>
+                <p><strong>Status:</strong> <span class="badge bg-primary">{{ match.status.upper() }}</span></p>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- Shots Table -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Shot History</h5>
+            </div>
+            <div class="card-body">
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Area</th>
+                                <th>Runs</th>
+                                <th>Type</th>
+                                <th>Bowler</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shotsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const matchId = parseInt("{{ match.id }}", 10);
+    let wagonWheelObj = null;
+
+    // Wagon Wheel Visualization Class
+    class WagonWheel {
+        constructor(canvasId) {
+            this.canvas = document.getElementById(canvasId);
+            this.ctx = this.canvas.getContext('2d');
+            this.width = this.canvas.width;
+            this.height = this.canvas.height;
+            this.centerX = this.width / 2;
+            this.centerY = this.height / 2;
+            this.fieldRadius = 120;
+            this.shots = [];
+        }
+
+        async loadShots() {
+            try {
+                const response = await fetch(`/api/match/${matchId}/shots`);
+                const data = await response.json();
+                this.shots = data.shots;
+                this.render();
+            } catch (error) {
+                console.error('Error loading shots:', error);
+            }
+        }
+
+        addShot(shot) {
+            this.shots.push(shot);
+        }
+
+        removeShot(shotId) {
+            this.shots = this.shots.filter(s => s.id !== shotId);
+        }
+
+        render() {
+            this.drawField();
+            this.drawShots();
+            this.drawStats();
+        }
+
+        drawField() {
+            // Clear canvas
+            this.ctx.fillStyle = 'white';
+            this.ctx.fillRect(0, 0, this.width, this.height);
+
+            // Outer circle (boundary)
+            this.ctx.strokeStyle = '#333333';
+            this.ctx.lineWidth = 3;
+            this.ctx.beginPath();
+            this.ctx.arc(this.centerX, this.centerY, this.fieldRadius, 0, 2 * Math.PI);
+            this.ctx.stroke();
+
+            // Inner circle (30-yard circle)
+            this.ctx.strokeStyle = '#CCCCCC';
+            this.ctx.lineWidth = 1;
+            this.ctx.beginPath();
+            this.ctx.arc(this.centerX, this.centerY, this.fieldRadius * 0.66, 0, 2 * Math.PI);
+            this.ctx.stroke();
+
+            // Pitch
+            this.ctx.strokeStyle = '#8B7355';
+            this.ctx.lineWidth = 2;
+            this.ctx.strokeRect(this.centerX - 5, this.centerY - 50, 10, 100);
+
+            // Compass directions
+            const directions = [
+                { angle: 0, label: 'Straight' },
+                { angle: 90, label: 'Off Side' },
+                { angle: 180, label: 'Behind' },
+                { angle: 270, label: 'Leg Side' }
+            ];
+
+            this.ctx.fillStyle = '#666666';
+            this.ctx.font = 'bold 12px Arial';
+            this.ctx.textAlign = 'center';
+            this.ctx.textBaseline = 'middle';
+
+            directions.forEach(dir => {
