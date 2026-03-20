@@ -118,3 +118,53 @@ def create_match():
         flash(f'Match created! {batsman} vs {team_b} bowling', 'success')
         return redirect(url_for('wagon_wheel', match_id=new_match.id))
 
+    return render_template('create.html')
+
+
+@app.route('/match/<int:match_id>', methods=['GET'])
+def wagon_wheel(match_id):
+    """Wagon Wheel Page - Main visualization"""
+    match = Match.query.get_or_404(match_id)
+    stats = match.get_statistics()
+    return render_template('wagon_wheel.html', match=match, stats=stats)
+
+
+# ============================================================================
+# API ENDPOINTS (AJAX)
+# ============================================================================
+
+@app.route('/api/match/<int:match_id>/add-shot', methods=['POST'])
+def add_shot(match_id):
+    """API: Add a shot to the wagon wheel"""
+    match = Match.query.get_or_404(match_id)
+    data = request.get_json()
+
+    # Validation
+    angle = data.get('angle')
+    runs = data.get('runs')
+    bowler = data.get('bowler', '')
+
+    if angle is None or runs is None:
+        return jsonify({'error': 'Missing required fields'}), 400
+
+    try:
+        angle = int(angle)
+        runs = int(runs)
+    except (ValueError, TypeError):
+        return jsonify({'error': 'Invalid angle or runs'}), 400
+
+    if not (0 <= angle <= 360):
+        return jsonify({'error': 'Angle must be between 0 and 360'}), 400
+
+    if runs not in [0, 1, 2, 4, 6]:
+        return jsonify({'error': 'Runs must be 0, 1, 2, 4, or 6'}), 400
+
+    # Create shot
+    shot = Shot(match_id=match_id, angle=angle, runs=runs, bowler=bowler)
+    db.session.add(shot)
+    db.session.commit()
+
+    # Return updated stats
+    stats = match.get_statistics()
+    return jsonify({
+        'success': True,
