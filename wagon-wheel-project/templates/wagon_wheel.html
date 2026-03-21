@@ -248,3 +248,53 @@
             this.ctx.textBaseline = 'middle';
 
             directions.forEach(dir => {
+                const rad = (dir.angle * Math.PI) / 180;
+                const labelX = this.centerX + Math.sin(rad) * (this.fieldRadius + 40);
+                const labelY = this.centerY - Math.cos(rad) * (this.fieldRadius + 40);
+                this.ctx.fillText(dir.label, labelX, labelY);
+            });
+        }
+
+        drawShots() {
+            this.shots.forEach((shot) => {
+                const rad = (shot.angle * Math.PI) / 180;
+                
+                // Determine color and size
+                let color, radius;
+                if (shot.type === 'dot') {
+                    color = '#CCCCCC';
+                    radius = 5;
+                } else if (shot.type === 'single') {
+                    color = '#44FF44';
+                    radius = 8;
+                } else if (shot.type === 'double') {
+                    color = '#4444FF';
+                    radius = 10;
+                } else if (shot.type === 'boundary') {
+                    color = '#FF4444';
+                    radius = 15;
+                } else if (shot.type === 'six') {
+                    color = '#FF8800';
+                    radius = 18;
+                }
+
+                // Calculate position
+                const distance = this.fieldRadius * 0.5;
+                const x = this.centerX + Math.sin(rad) * distance;
+                const y = this.centerY - Math.cos(rad) * distance;
+
+                // Draw circle
+                this.ctx.fillStyle = color;
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                this.ctx.fill();
+
+                // Draw border
+                this.ctx.strokeStyle = '#333333';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+
+                // Draw runs number
+                if (shot.runs > 0) {
+                    this.ctx.fillStyle = '#FFFFFF';
+                    this.ctx.font = 'bold 10px Arial';
