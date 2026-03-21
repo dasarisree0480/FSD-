@@ -168,3 +168,87 @@ def add_shot(match_id):
     stats = match.get_statistics()
     return jsonify({
         'success': True,
+        'shot_id': shot.id,
+        'shot_type': shot.get_shot_type(),
+        'stats': stats
+    })
+
+
+@app.route('/api/match/<int:match_id>/shots', methods=['GET'])
+def get_shots(match_id):
+    """API: Get all shots for a match"""
+    match = Match.query.get_or_404(match_id)
+    shots_data = [{
+        'id': shot.id,
+        'angle': shot.angle,
+        'runs': shot.runs,
+        'bowler': shot.bowler,
+        'type': shot.get_shot_type()
+    } for shot in match.shots]
+
+    return jsonify({
+        'match_id': match_id,
+        'shots': shots_data,
+        'total': len(shots_data)
+    })
+
+
+@app.route('/api/match/<int:match_id>/delete-shot/<int:shot_id>', methods=['POST'])
+def delete_shot(match_id, shot_id):
+    """API: Delete a shot"""
+    match = Match.query.get_or_404(match_id)
+    shot = Shot.query.get_or_404(shot_id)
+
+    if shot.match_id != match_id:
+        return jsonify({'error': 'Shot not found in this match'}), 404
+
+    db.session.delete(shot)
+    db.session.commit()
+
+    stats = match.get_statistics()
+    return jsonify({'success': True, 'stats': stats})
+
+
+@app.route('/api/match/<int:match_id>/complete', methods=['POST'])
+def complete_match(match_id):
+    """API: Mark match as completed"""
+    match = Match.query.get_or_404(match_id)
+    match.status = 'completed'
+    db.session.commit()
+
+    return jsonify({'success': True, 'status': 'completed'})
+
+
+@app.route('/delete-match/<int:match_id>', methods=['POST'])
+def delete_match(match_id):
+    """Delete a match"""
+    match = Match.query.get_or_404(match_id)
+    db.session.delete(match)
+    db.session.commit()
+    flash('Match deleted successfully!', 'success')
+    return redirect(url_for('home'))
+
+
+# ============================================================================
+# ERROR HANDLERS
+# ============================================================================
+
+@app.errorhandler(404)
+def not_found(error):
+    """Handle 404 errors"""
+    return render_template('404.html'), 404
+
+
+@app.errorhandler(500)
+def internal_error(error):
+    """Handle 500 errors"""
+    db.session.rollback()
+    return render_template('500.html'), 500
+
+
+# ============================================================================
+# MAIN
+# ============================================================================
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)
