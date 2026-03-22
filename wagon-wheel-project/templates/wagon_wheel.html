@@ -398,3 +398,61 @@
             $('#statTotalShots').text(stats.total_shots);
             $('#statStrikeRate').text(stats.strike_rate + '%');
             $('#statBoundaries').text(stats.boundaries);
+            $('#statSixes').text(stats.sixes);
+        }
+
+        function updateTable() {
+            const tbody = $('#shotsTableBody');
+            tbody.empty();
+            wagonWheelObj.shots.forEach((shot, index) => {
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${getAreaName(shot.angle)}</td>
+                        <td><span class="badge bg-primary">${shot.runs}</span></td>
+                        <td>${shot.type}</td>
+                        <td>${shot.bowler || '-'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger delete-shot" data-id="${shot.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+
+            $('.delete-shot').on('click', function() {
+                const shotId = $(this).data('id');
+                if (confirm('Delete this shot?')) {
+                    $.ajax({
+                        url: `/api/match/${matchId}/delete-shot/${shotId}`,
+                        type: 'POST',
+                        success: function(response) {
+                            wagonWheelObj.removeShot(shotId);
+                            wagonWheelObj.render();
+                            updateStats(response.stats);
+                            updateTable();
+                            showNotification('Shot deleted!', 'success');
+                        }
+                    });
+                }
+            });
+        }
+
+        function showNotification(message, type) {
+            const alert = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 1050; width: auto; max-width: 400px;">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(alert);
+            setTimeout(() => $('.alert').fadeOut(), 3000);
+        }
+
+        updateTable();
+    });
+</script>
+{% endblock %}
