@@ -298,3 +298,103 @@
                 if (shot.runs > 0) {
                     this.ctx.fillStyle = '#FFFFFF';
                     this.ctx.font = 'bold 10px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.fillText(shot.runs, x, y);
+                }
+            });
+        }
+
+        drawStats() {
+            const totalRuns = this.shots.reduce((sum, s) => sum + s.runs, 0);
+            const totalShots = this.shots.length;
+            const boundaries = this.shots.filter(s => s.runs >= 4).length;
+
+            // Draw stats box
+            this.ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            this.ctx.fillRect(10, 10, 200, 90);
+
+            this.ctx.strokeStyle = '#333333';
+            this.ctx.lineWidth = 2;
+            this.ctx.strokeRect(10, 10, 200, 90);
+
+            this.ctx.fillStyle = '#333333';
+            this.ctx.font = 'bold 11px Arial';
+            this.ctx.textAlign = 'left';
+
+            this.ctx.fillText(`Runs: ${totalRuns}`, 20, 30);
+            this.ctx.fillText(`Shots: ${totalShots}`, 20, 50);
+            this.ctx.fillText(`Boundaries: ${boundaries}`, 20, 70);
+        }
+    }
+
+    // Initialize
+    $(document).ready(function() {
+        wagonWheelObj = new WagonWheel('wagonWheelCanvas');
+        wagonWheelObj.loadShots();
+
+        // Helper to convert angle to area name
+        function getAreaName(angle) {
+            if (angle >= 338 || angle < 23) return 'Straight';
+            if (angle >= 23 && angle < 68) return 'Extra Cover';
+            if (angle >= 68 && angle < 113) return 'Cover / Point';
+            if (angle >= 113 && angle < 158) return 'Third Man';
+            if (angle >= 158 && angle < 203) return 'Fine Leg';
+            if (angle >= 203 && angle < 248) return 'Square Leg';
+            if (angle >= 248 && angle < 293) return 'Mid Wicket';
+            if (angle >= 293 && angle < 338) return 'Mid On / Long On';
+            return angle + '°';
+        }
+
+        // Add Shot
+        $('#addShotBtn').on('click', function() {
+            const angle = parseInt($('#areaSelect').val());
+            const runs = parseInt($('input[name="runs"]:checked').val());
+            const bowler = $('#bowlerName').val();
+
+            $.ajax({
+                url: `/api/match/${matchId}/add-shot`,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    angle: angle,
+                    runs: runs,
+                    bowler: bowler
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        wagonWheelObj.addShot({
+                            id: response.shot_id,
+                            angle: angle,
+                            runs: runs,
+                            type: response.shot_type,
+                            bowler: bowler
+                        });
+                        wagonWheelObj.render();
+                        updateStats(response.stats);
+                        updateTable();
+                        $('#bowlerName').val('');
+                        showNotification('Shot added!', 'success');
+                    }
+                },
+                error: function() {
+                    showNotification('Error adding shot', 'danger');
+                }
+            });
+        });
+
+        // Clear All
+        $('#clearBtn').on('click', function() {
+            if (confirm('Clear all shots?')) {
+                wagonWheelObj.shots = [];
+                wagonWheelObj.render();
+                updateTable();
+                showNotification('Cleared all shots', 'info');
+            }
+        });
+
+        function updateStats(stats) {
+            $('#statTotalRuns').text(stats.total_runs);
+            $('#statTotalShots').text(stats.total_shots);
+            $('#statStrikeRate').text(stats.strike_rate + '%');
+            $('#statBoundaries').text(stats.boundaries);
